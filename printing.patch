@@ -1,0 +1,179 @@
+# printing: replace the private `agent-tooling` path input with the public
+# `agentcad` flake (github:perstarkse/agentcad) and repoint its consumers.
+#
+# Applies to perstarkse/printing at HEAD (generated 2026-11-18). Built from
+# `git show HEAD:<path>` copies, so the printing checkout was never written to.
+#
+# Scope note: ten files referenced `inputs.agent-tooling.packages`, not three —
+# the two modules plus the project template, six CAD projects and a doc comment
+# in nix/lib/agentcad-project.nix. Changing only the modules would leave every
+# project failing to evaluate.
+#
+# After applying, run `nix flake lock` in the printing repo: flake.lock still
+# carries the `agent-tooling` node and the new input has no entry yet.
+#
+# Deliberately not touched: CHANGELOG.md and README.md. Both have uncommitted
+# edits in the printing checkout, so patching them risks a conflict. Add a
+# `### Changed` line yourself, and update the README row that says
+#   | `nix build .#agentcad` | agentcad CAD runtime (pinned `agent-tooling` input; ...) |
+# to name github:perstarkse/agentcad.
+#
+# Verify:
+#   git apply --check printing.patch && git apply printing.patch
+#   nix flake lock
+#   nix build .#agentcad && nix develop -c agentcad --help
+diff --git a/flake.nix b/flake.nix
+index 5d5622f..342854a 100644
+--- a/flake.nix
++++ b/flake.nix
+@@ -6,9 +6,13 @@
+     flake-parts.url = "github:hercules-ci/flake-parts";
+     git-hooks-nix.url = "github:cachix/git-hooks.nix";
+     treefmt-nix.url = "github:numtide/treefmt-nix";
+-    # agentcad CAD runtime (desktop-side-box). Local sibling checkout;
+-    # locked by narHash until `nix flake lock --update-input agent-tooling`.
+-    agent-tooling.url = "path:/mnt/sdb/repos/agent-tooling";
++    # agentcad CAD runtime (desktop-side-box). Public flake, the same one infra
++    # consumes; `nixpkgs.follows` keeps it on this workspace's pin instead of
++    # pulling a second tree.
++    agentcad = {
++      url = "github:perstarkse/agentcad";
++      inputs.nixpkgs.follows = "nixpkgs";
++    };
+     # ESP32-C6 firmware toolchain (air-exhaust/firmware). Crane no longer
+     # takes a nixpkgs input; do not set inputs.nixpkgs.follows.
+     crane.url = "github:ipetkov/crane";
+diff --git a/nix/lib/agentcad-project.nix b/nix/lib/agentcad-project.nix
+index e35ce09..7f9291e 100644
+--- a/nix/lib/agentcad-project.nix
++++ b/nix/lib/agentcad-project.nix
+@@ -8,7 +8,7 @@
+ #
+ #   import ../../nix/lib/agentcad-project.nix {
+ #     inherit pkgs;
+-#     agentcad = inputs.agent-tooling.packages.${system}.agentcad;
++#     agentcad = inputs.agentcad.packages.${system}.agentcad;
+ #     name = "my-widget";
+ #     src = ./.;
+ #     models = {
+diff --git a/nix/modules/dev-shell.nix b/nix/modules/dev-shell.nix
+index 34cde4e..69983b0 100644
+--- a/nix/modules/dev-shell.nix
++++ b/nix/modules/dev-shell.nix
+@@ -25,7 +25,7 @@
+           pkgs.openscad
+           pkgs.espflash
+           airExhaustFw.toolchain
+-          inputs.agent-tooling.packages.${system}.agentcad
++          inputs.agentcad.packages.${system}.agentcad
+           pkgs.xvfb # virtual display so openscad can render PNG previews headless
+           (pkgs.python3.withPackages (ps: [
+             ps.numpy
+diff --git a/nix/modules/packages.nix b/nix/modules/packages.nix
+index c534ad3..618d898 100644
+--- a/nix/modules/packages.nix
++++ b/nix/modules/packages.nix
+@@ -7,9 +7,9 @@
+         # The P1S slicer (Bambu Studio) is installed system-wide on charon
+         # via infra's bambu-studio module, not from this workspace.
+ 
+-        # agentcad CAD runtime from the agent-tooling sibling flake
+-        # (flake input `agent-tooling`); used by projects/desktop-side-box.
+-        inherit (inputs.agent-tooling.packages.${system}) agentcad;
++        # agentcad CAD runtime from the public `agentcad` flake
++        # (github:perstarkse/agentcad); used by projects/desktop-side-box.
++        inherit (inputs.agentcad.packages.${system}) agentcad;
+       };
+     };
+ }
+diff --git a/nix/template/agentcad/default.nix b/nix/template/agentcad/default.nix
+index 13f04ad..f0f975c 100644
+--- a/nix/template/agentcad/default.nix
++++ b/nix/template/agentcad/default.nix
+@@ -17,7 +17,7 @@
+     }:
+     import ../../nix/lib/agentcad-project.nix {
+       inherit pkgs;
+-      agentcad = inputs.agent-tooling.packages.${system}.agentcad;
++      agentcad = inputs.agentcad.packages.${system}.agentcad;
+       name = "@NAME@";
+       src = ./.;
+       models = {
+diff --git a/projects/desktop-side-box/default.nix b/projects/desktop-side-box/default.nix
+index 423e8b0..3ba6313 100644
+--- a/projects/desktop-side-box/default.nix
++++ b/projects/desktop-side-box/default.nix
+@@ -20,7 +20,7 @@
+     }:
+     import ../../nix/lib/agentcad-project.nix {
+       inherit pkgs;
+-      agentcad = inputs.agent-tooling.packages.${system}.agentcad;
++      agentcad = inputs.agentcad.packages.${system}.agentcad;
+       name = "desktop-side-box";
+       src = ./.;
+       models = {
+diff --git a/projects/grabber-arm/default.nix b/projects/grabber-arm/default.nix
+index 9cdc221..67ec5d3 100644
+--- a/projects/grabber-arm/default.nix
++++ b/projects/grabber-arm/default.nix
+@@ -22,7 +22,7 @@
+     let
+       cad = import ../../nix/lib/agentcad-project.nix {
+         inherit pkgs;
+-        agentcad = inputs.agent-tooling.packages.${system}.agentcad;
++        agentcad = inputs.agentcad.packages.${system}.agentcad;
+         name = "grabber-arm";
+         src = ./.;
+         models = {
+diff --git a/projects/gridfinity-cq4lf/default.nix b/projects/gridfinity-cq4lf/default.nix
+index 93cd9a3..8fb91e5 100644
+--- a/projects/gridfinity-cq4lf/default.nix
++++ b/projects/gridfinity-cq4lf/default.nix
+@@ -14,7 +14,7 @@
+     }:
+     import ../../nix/lib/agentcad-project.nix {
+       inherit pkgs;
+-      agentcad = inputs.agent-tooling.packages.${system}.agentcad;
++      agentcad = inputs.agentcad.packages.${system}.agentcad;
+       name = "gridfinity-cq4lf";
+       src = ./.;
+       models = {
+diff --git a/projects/gridfinity-ut139c/default.nix b/projects/gridfinity-ut139c/default.nix
+index 165fc6d..8714b7e 100644
+--- a/projects/gridfinity-ut139c/default.nix
++++ b/projects/gridfinity-ut139c/default.nix
+@@ -14,7 +14,7 @@
+     }:
+     import ../../nix/lib/agentcad-project.nix {
+       inherit pkgs;
+-      agentcad = inputs.agent-tooling.packages.${system}.agentcad;
++      agentcad = inputs.agentcad.packages.${system}.agentcad;
+       name = "gridfinity-ut139c";
+       src = ./.;
+       models = {
+diff --git a/projects/lamp-battery-lid/default.nix b/projects/lamp-battery-lid/default.nix
+index 18f1cbc..50c16fd 100644
+--- a/projects/lamp-battery-lid/default.nix
++++ b/projects/lamp-battery-lid/default.nix
+@@ -17,7 +17,7 @@
+     }:
+     import ../../nix/lib/agentcad-project.nix {
+       inherit pkgs;
+-      agentcad = inputs.agent-tooling.packages.${system}.agentcad;
++      agentcad = inputs.agentcad.packages.${system}.agentcad;
+       name = "lamp-battery-lid";
+       src = ./.;
+       models = {
+diff --git a/projects/tobbie-rover/default.nix b/projects/tobbie-rover/default.nix
+index 1659bae..7c9d46f 100644
+--- a/projects/tobbie-rover/default.nix
++++ b/projects/tobbie-rover/default.nix
+@@ -17,7 +17,7 @@
+     }:
+     import ../../nix/lib/agentcad-project.nix {
+       inherit pkgs;
+-      agentcad = inputs.agent-tooling.packages.${system}.agentcad;
++      agentcad = inputs.agentcad.packages.${system}.agentcad;
+       name = "tobbie-rover";
+       src = ./.;
+       models = {
