@@ -87,10 +87,11 @@ let
     # stopped at `build makemake` with a hash mismatch before any target was
     # touched, and hold-retry reproduced it on the held lock. Re-pinned again
     # 2026-12-19 after further PyPI drift; the 13:08 run stopped at build
-    # makemake. The wheel set is whatever PyPI serves at build time, so the
-    # hash still decays on the next unpinned publication: recompute it and
-    # record the date per `docs/operations/version-pins.md`.
-    outputHash = "sha256-Adtmt71Rqd3Epn1qguy9E0vd0NdZUAETkusOcHl0TQg=";
+    # makemake. Re-pinned again 2026-12-20 after the printing switch hit a
+    # mismatch before building. The wheel set is whatever PyPI serves at build
+    # time, so the hash still decays on the next unpinned publication:
+    # recompute it and record the date per `docs/operations/version-pins.md`.
+    outputHash = "sha256-qn+tc2R2jp4GVFkoeTBtek25E3w9j8eOaS3ydUc0LKI=";
     meta = {
       description = "Prefetched agentcad[mcp] wheel closure from PyPI";
       license = lib.licenses.asl20;
