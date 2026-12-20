@@ -68,10 +68,8 @@ PyPI resolution (e.g. an `mcp` 2.x that dropped `mcp.server.fastmcp`).
 (`pkgs/agent/agentcad/default.nix`) so both consumers build the identical
 derivation; keep them byte-identical when bumping.
 
-- **Version** (`0.7.1`) trails upstream by one release on purpose: a new
-  upstream release is held through the 7-day supply-chain window. Bump the
-  version and the wheels hash in the same commit, then re-check
-  `agentcad.mcp`'s tool surface.
+- **Version** (`0.8.4`): bump the version and the wheels hash in the same
+  commit, then re-check `agentcad.mcp`'s tool surface.
 - **`wheels` outputHash** pins the *resolved* PyPI set, and `pip download`
   resolves unpinned transitives at build time. When an unpinned dependency
   publishes, the build fails with a hash mismatch: that is drift, not a

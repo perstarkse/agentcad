@@ -1,13 +1,14 @@
 # printing: replace the private `agent-tooling` path input with the public
 # `agentcad` flake (github:perstarkse/agentcad) and repoint its consumers.
 #
-# Applies to perstarkse/printing at HEAD (generated 2026-11-18). Built from
-# `git show HEAD:<path>` copies, so the printing checkout was never written to.
+# Applies to the perstarkse/printing checkout (generated 2026-11-18, refreshed
+# 2026-12-20 to cover projects/p1s-riser/default.nix). Built from the checkout
+# copies, so the printing checkout was never written to.
 #
-# Scope note: ten files referenced `inputs.agent-tooling.packages`, not three —
-# the two modules plus the project template, six CAD projects and a doc comment
-# in nix/lib/agentcad-project.nix. Changing only the modules would leave every
-# project failing to evaluate.
+# Scope note: eleven files referenced `inputs.agent-tooling.packages`, not
+# three — the two modules plus the project template, seven CAD projects and a
+# doc comment in nix/lib/agentcad-project.nix. Changing only the modules would
+# leave every project failing to evaluate.
 #
 # After applying, run `nix flake lock` in the printing repo: flake.lock still
 # carries the `agent-tooling` node and the new input has no entry yet.
@@ -97,6 +98,18 @@ index 13f04ad..f0f975c 100644
 -      agentcad = inputs.agent-tooling.packages.${system}.agentcad;
 +      agentcad = inputs.agentcad.packages.${system}.agentcad;
        name = "@NAME@";
+       src = ./.;
+       models = {
+diff --git a/projects/p1s-riser/default.nix b/projects/p1s-riser/default.nix
+--- a/projects/p1s-riser/default.nix
++++ b/projects/p1s-riser/default.nix
+@@ -27,7 +27,7 @@
+     }:
+     import ../../nix/lib/agentcad-project.nix {
+       inherit pkgs;
+-      agentcad = inputs.agent-tooling.packages.${system}.agentcad;
++      agentcad = inputs.agentcad.packages.${system}.agentcad;
+       name = "p1s-riser";
        src = ./.;
        models = {
 diff --git a/projects/desktop-side-box/default.nix b/projects/desktop-side-box/default.nix

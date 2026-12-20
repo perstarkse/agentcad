@@ -4,7 +4,7 @@
   # One input, deliberately. Both consumers (`infra`, `printing`) set
   # `inputs.agentcad.inputs.nixpkgs.follows = "nixpkgs"`, so this pin only
   # decides what `nix build .#agentcad` uses in a standalone checkout.
-  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
   outputs = {
     self,

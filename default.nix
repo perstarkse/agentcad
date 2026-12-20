@@ -18,9 +18,7 @@
 # nixpkgs does not package it (checked 2026-11-12), so vendoring has no exit
 # condition.
 #
-# `version` trails upstream by one release on purpose: the merge bumped 0.4.0
-# -> 0.7.1, while 0.7.2 (2026-11-06) was still inside the 7-day supply-chain
-# window. Bump it with the wheels hash in the same commit and re-check
+# Bump `version` with the wheels hash in the same commit and re-check
 # `agentcad.mcp`'s tool surface.
 #
 # The wheels outputHash pins today's resolved PyPI set. When an unpinned
@@ -34,7 +32,7 @@
 #     PATH never shadows the system `python` with the venv interpreter.
 let
   py = pkgs.python312;
-  version = "0.7.1";
+  version = "0.8.4";
 
   # Runtime shared libraries the OCP (OpenCascade) bindings link but that
   # pip wheels do not bundle: libstdc++ (gcc), libGL (libglvnd), libX11 /
@@ -82,11 +80,17 @@ let
     # PyPI. Re-pinned again 2026-11-17 after three unpinned transitive deps
     # published (`numpy` 2.5.4 -> 2.5.5, `pydantic-settings` 2.16.2 -> 2.16.3,
     # `python-multipart` 0.0.33 -> 0.0.34); the nightly run of that date failed
-    # with a hash mismatch before any target was touched. The wheel set is
-    # whatever PyPI serves at build time, so the hash still decays on the next
-    # unpinned publication: recompute it and record the date per
-    # `docs/operations/version-pins.md`.
-    outputHash = "sha256-CEx1d6AmEg9d56YZkUd6I5Qs48lUw/2iYRC+Z6SBwzw=";
+    # with a hash mismatch before any target was touched. Re-pinned 2026-12-05
+    # for agentcad 0.8.4. Re-pinned 2026-12-08 for the 26.11 bump: its pip
+    # resolves a different wheel set than 26.05's. Re-pinned 2026-12-17 after
+    # PyPI drift changed the resolved closure again; the 2026-12-17 nightly
+    # stopped at `build makemake` with a hash mismatch before any target was
+    # touched, and hold-retry reproduced it on the held lock. Re-pinned again
+    # 2026-12-19 after further PyPI drift; the 13:08 run stopped at build
+    # makemake. The wheel set is whatever PyPI serves at build time, so the
+    # hash still decays on the next unpinned publication: recompute it and
+    # record the date per `docs/operations/version-pins.md`.
+    outputHash = "sha256-Adtmt71Rqd3Epn1qguy9E0vd0NdZUAETkusOcHl0TQg=";
     meta = {
       description = "Prefetched agentcad[mcp] wheel closure from PyPI";
       license = lib.licenses.asl20;
